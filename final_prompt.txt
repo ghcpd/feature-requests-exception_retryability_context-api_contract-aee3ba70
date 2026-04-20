@@ -1,0 +1,61 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: psf/requests
+- Local repo: /tmp/bugbash_feature-requests-exception_retryability_context-api_contract-aee3ba70_claude-sonnet-4.6_g9cgo4j4/repo  (read & edit files here)
+- Docker container: bugbash-f612d654  (test here, repo mounted at /repo)
+
+## Problem Statement
+### HTTPError `.response` is None after upgrading
+
+After upgrading to the latest version of requests, I'm noticing that when I catch an HTTP error raised by `raise_for_status()`, the `.response` attribute on the exception is `None`. It used to give me back the actual response object so I could inspect the status code and body.
+
+Here's roughly what my code looks like:
+
+```python
+import requests
+
+try:
+    r = requests.get('https://httpbin.org/status/404')
+    r.raise_for_status()
+except requests.HTTPError as e:
+    print(e.response)  # This prints None now!
+    # I used to be able to do e.response.status_code, e.response.text, etc.
+```
+
+I rely on `e.response` in my error handling pipeline to log the response body and status code when API calls fail. Now my logging code crashes with an `AttributeError` because it tries to call `.json()` on `None`.
+
+This also seems to affect the `.request` attribute — it's also `None` even though the request was clearly made and a response came back. I'm guessing the response object just isn't getting attached to the exception anymore for some reason.
+
+I'm on Python 3.10, running on Ubuntu 22.04. I upgraded requests via pip today. I also have urllib3 2.x installed if that matters. I'm wondering if maybe a urllib3 compatibility change broke something? Or possibly some refactoring to the error classes inadvertently dropped the response linkage?
+
+This is kind of a showstopper for us since basically all our HTTP error handling depends on being able to read the response from the caught exception.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-f612d654 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-requests-exception_retryability_context-api_contract-aee3ba70_claude-sonnet-4.6_g9cgo4j4/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-f612d654 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_http_error -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-requests-exception_retryability_context-api_contract-aee3ba70_claude-sonnet-4.6_g9cgo4j4/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-requests-exception_retryability_context-api_contract-aee3ba70_claude-sonnet-4.6_g9cgo4j4/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-f612d654 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_http_error -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-requests-exception_retryability_context-api_contract-aee3ba70_claude-sonnet-4.6_g9cgo4j4/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.

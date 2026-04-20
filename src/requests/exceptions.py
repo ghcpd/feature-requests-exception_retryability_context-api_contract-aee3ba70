@@ -91,7 +91,7 @@ class HTTPError(RequestException):
             self.status_code = response.status_code
         else:
             self.status_code = None
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, response=response, **kwargs)
 
     @property
     def is_retryable(self):
