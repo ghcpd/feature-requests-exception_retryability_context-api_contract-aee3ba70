@@ -85,8 +85,7 @@ class HTTPError(RequestException):
         If a response object is provided, the status_code is automatically
         extracted for convenient access via ``self.status_code``.
         """
-        response = kwargs.pop("response", None)
-        self.response = response
+        response = kwargs.get("response", None)
         if response is not None and hasattr(response, "status_code"):
             self.status_code = response.status_code
         else:
